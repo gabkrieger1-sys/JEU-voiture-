@@ -10,3 +10,4 @@ Ouvre `index.html` dans un navigateur.
 - Clic droit : freiner
 - Espace : frein à main
 - La voiture vise le curseur (option clavier Q/D)
+- Sur mobile : joystick ou flèches à gauche, GAZ, FREIN et FREIN À MAIN à droite

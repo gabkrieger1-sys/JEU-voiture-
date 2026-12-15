@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="fr"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Drift Rush</title>
 <meta name="claude:search" content="Jeu de voiture 2D arcade vu de dessus : on pilote une voiture de course avec une vraie physique d'adhérence, de dérive et un frein à main, poursuivi par des voitures de police qui cherchent à nous percuter, une de plus à chaque tour. Clic gauche pour accélérer, clic droit pour freiner, espace pour le frein à main, la direction suit la souris. Physique à quatre roues avec boîte de vitesses, propulsion ou 4×4. Notes de virage façon copilote de rallye, vue qui s'élargit avec la vitesse. Dix circuits dont Tokyo de nuit au néon, un col japonais avec cerisiers et toriis, un désert, une forêt sous la pluie, un port de nuit, une plage au couchant, un slalom de cônes et un lac gelé. La caméra suit et tourne avec la voiture. Un garage permet d'acheter six voitures et des améliorations (moteur, swap V8, pneus neige ou slicks, freins sport, carrosserie, nitro) avec les crédits gagnés. La vitesse augmente avec le temps, les drifts font des combos, fantôme du meilleur tour, pom-pom girls devant la tribune.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -103,6 +103,48 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .upg button.no{opacity:.45;cursor:not-allowed}
 #oCred{color:var(--y)}
 @media (max-width:600px){#timer{font-size:40px}#score{font-size:26px}#spd{font-size:40px}#mm{width:130px;height:100px}.card{padding:22px 18px}}
+
+/* tactile */
+html,body{touch-action:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+.ov{touch-action:pan-y}
+#touch{position:fixed;inset:0;z-index:4;pointer-events:none;display:none}
+#touch.on{display:block}
+#touch .tb{position:absolute;pointer-events:auto;touch-action:none;border-radius:20px;background:rgba(15,18,22,.45);border:2px solid rgba(255,255,255,.35);color:#fff;font:800 13px Rubik,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;text-shadow:0 1px 0 rgba(0,0,0,.5);transition:background .08s,transform .08s}
+#touch .tb svg{width:34px;height:34px}
+#touch .tb.dn{background:rgba(255,255,255,.35);transform:scale(.95)}
+#tGas{right:calc(14px + env(safe-area-inset-right));bottom:16px;width:96px;height:132px;border-color:rgba(95,211,90,.8)}
+#tBrk{right:calc(122px + env(safe-area-inset-right));bottom:16px;width:84px;height:96px;border-color:rgba(230,57,70,.8)}
+#tEb{right:calc(14px + env(safe-area-inset-right));bottom:160px;width:192px;height:54px;border-color:rgba(255,209,102,.8);flex-direction:row;gap:8px}
+#tEb svg{width:26px;height:26px}
+#tPause{left:calc(10px + env(safe-area-inset-left));top:10px;width:46px;height:46px;border-radius:14px}
+#tPause svg{width:22px;height:22px}
+#tJoy{left:0;bottom:0;width:46%;height:62%;background:none!important;border:0!important;border-radius:0}
+#tJoy .base{position:absolute;width:140px;height:140px;margin:-70px 0 0 -70px;border-radius:50%;background:rgba(15,18,22,.35);border:2px solid rgba(255,255,255,.35)}
+#tJoy .knob{position:absolute;width:64px;height:64px;margin:-32px 0 0 -32px;border-radius:50%;background:rgba(255,255,255,.75);box-shadow:0 4px 12px rgba(0,0,0,.4)}
+#tL,#tR{bottom:18px;width:88px;height:88px}
+#tL{left:calc(16px + env(safe-area-inset-left))}
+#tR{left:calc(116px + env(safe-area-inset-left))}
+#tL svg,#tR svg{width:40px;height:40px}
+#touch.arrows #tJoy,#touch:not(.arrows) #tL,#touch:not(.arrows) #tR{display:none}
+body.touch #tl{left:calc(64px + env(safe-area-inset-left))}
+body.touch #br{right:auto;left:50%;bottom:4px;transform:translateX(-50%) scale(.72);transform-origin:bottom center;padding:4px 10px}
+body.touch #mm{left:auto;right:calc(14px + env(safe-area-inset-right));bottom:auto;top:150px;width:120px;height:93px}
+body.touch #combo{top:30%}
+body.touch #bust{bottom:30%}
+.touchonly{display:none}
+body.touch .touchonly{display:flex}
+body.touch .keyonly{display:none}
+@media (max-height:500px){body.touch #tl,body.touch #tr,body.touch #tc{transform-origin:top left;scale:.78}body.touch #tr{transform-origin:top right}body.touch #tc{transform-origin:top center}body.touch #note{top:76px;scale:.8;transform-origin:top center}body.touch #mm{top:112px;width:104px;height:80px}#tEb{bottom:154px}#tGas{height:120px}}
+@media (orientation:portrait){#rot{display:block}
+body.touch #tl,body.touch #tr{scale:.72;transform-origin:top left}body.touch #tr{transform-origin:top right}
+body.touch #tc{top:96px;scale:.8;transform-origin:top center}
+body.touch #note{top:180px;scale:.8;transform-origin:top center}
+body.touch #mm{top:auto;bottom:300px;right:12px;width:104px;height:80px}
+body.touch #tach{display:none}
+body.touch #br{bottom:300px;left:calc(12px + env(safe-area-inset-left));transform:none;scale:.8;transform-origin:bottom left}
+#tEb{bottom:160px}}
+#rot{display:none}
+.ov .card{max-height:none}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style></head><body>
 <canvas id="c"></canvas>
@@ -113,12 +155,22 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 <div class="hud" id="combo"><span class="big" id="cpts">0</span><span class="big" id="cmul">×1</span><div id="cbar"><i></i></div></div>
 <div class="hud" id="bust"><div class="big">Arrestation…</div><div><i></i></div></div>
 <div class="hud" id="br"><canvas id="tach" width="380" height="210"></canvas><div class="spdrow"><span class="big" id="spd">0</span> <span id="unit">km/h</span></div><div id="nitro"><i></i></div></div>
+<div id="touch">
+<div class="tb" id="tJoy"><div class="base"></div><div class="knob"></div></div>
+<div class="tb" id="tL"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M15 4 7 12l8 8z"/></svg></div>
+<div class="tb" id="tR"><svg viewBox="0 0 24 24" fill="currentColor"><path d="m9 4 8 8-8 8z"/></svg></div>
+<div class="tb" id="tGas"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3 4 13h5v8h6v-8h5z"/></svg>GAZ</div>
+<div class="tb" id="tBrk"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 21 4 11h5V3h6v8h5z"/></svg>FREIN</div>
+<div class="tb" id="tEb"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 3h4v12H6zm8 0h4v12h-4zM4 17h16v4H4z"/></svg>FREIN À MAIN</div>
+<div class="tb" id="tPause"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 4h4v16H6zm8 0h4v16h-4z"/></svg></div>
+</div>
 <canvas id="mm" width="360" height="280"></canvas>
 
 <div class="ov show" id="menu"><div class="card">
 <h1>Drift Rush</h1>
 <p class="sub">Le chrono tourne et la police te traque : une voiture de plus à chaque tour, et ta voiture va de plus en plus vite. Drifte pour gagner du temps, envoie les flics dans le mur, ne te fais pas coincer.</p>
-<div class="keys">
+<div class="keys touchonly"><span><kbd>Joystick</kbd> ou <kbd>◀ ▶</kbd> diriger</span><span><kbd>GAZ</kbd> accélérer</span><span><kbd>FREIN</kbd> freiner / reculer</span><span><kbd>FREIN À MAIN</kbd> drift</span><span id="rot">Tourne ton téléphone à l'horizontale pour mieux jouer.</span></div>
+<div class="keys keyonly">
 <span><kbd>Clic gauche</kbd> accélérer</span>
 <span><kbd>Clic droit</kbd> freiner / reculer</span>
 <span><kbd>Espace</kbd> frein à main</span>
@@ -132,8 +184,9 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 <div class="row"><span class="lab">Caméra</span><button id="cCar">Suit la voiture</button><button id="cMap">Fixe (nord en haut)</button></div>
 <div class="row"><span class="lab">Pilotage</span><button id="aOn">Arcade (aides)</button><button id="aOff">Simulation</button></div>
 <div class="row"><span class="lab">Copilote</span><button id="vOn">Voix</button><button id="vOff">Notes à l'écran seulement</button></div>
-<div class="row"><span class="lab">Direction</span><button id="mMouse" class="sel">Souris</button><button id="mKeys">Clavier (Q/D, flèches)</button></div>
-<div class="row" style="margin:0"><button class="go" id="play">Jouer</button><button id="toGarage">Garage · <span id="mCred">0</span> crédits</button><span class="blink">ou clic gauche sur la piste</span></div>
+<div class="row keyonly"><span class="lab">Direction</span><button id="mMouse" class="sel">Souris</button><button id="mKeys">Clavier (Q/D, flèches)</button></div>
+<div class="row touchonly"><span class="lab">Direction</span><button id="tmJoy">Joystick</button><button id="tmArr">Flèches</button></div>
+<div class="row" style="margin:0"><button class="go" id="play">Jouer</button><button id="toGarage">Garage · <span id="mCred">0</span> crédits</button><span class="blink keyonly">ou clic gauche sur la piste</span></div>
 </div></div>
 
 <div class="ov" id="over"><div class="card">
@@ -148,7 +201,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 <div><span class="lab">Vitesse atteinte</span><b id="oMul">×1</b></div>
 <div class="rec" style="grid-column:1/-1"><span class="lab">Crédits gagnés (pour le garage)</span><b id="oCred">+0</b></div>
 </div>
-<div class="row" style="margin:0"><button class="go" id="again">Rejouer</button><span class="blink">clic gauche ou R</span><button id="toMenu">Changer de map</button><button id="oGarage">Garage</button></div>
+<div class="row" style="margin:0"><button class="go" id="again">Rejouer</button><span class="blink keyonly">clic gauche ou R</span><button id="toMenu">Changer de map</button><button id="oGarage">Garage</button></div>
 </div></div>
 
 <div class="ov" id="garage"><div class="card wide">
@@ -556,7 +609,31 @@ function gameOver(why){
 }
 
 // ---------------- entrées
-const inp={gas:0,brk:0,eb:0,l:0,r:0,up:0,dn:0,mx:0,my:0,inside:false};
+let touchShown=false;
+const inp={gas:0,brk:0,eb:0,l:0,r:0,up:0,dn:0,mx:0,my:0,inside:false,tg:0,tb:0,te:0,tl:0,tr:0,js:0};
+let isTouch=matchMedia('(pointer:coarse)').matches||('ontouchstart' in window&&navigator.maxTouchPoints>0);
+let tmode=store.get('tmode','joy');
+function setTouch(v){isTouch=v;document.body.classList.toggle('touch',v)}
+setTouch(isTouch);
+addEventListener('touchstart',()=>{if(!isTouch)setTouch(true)},{passive:true});
+function setTMode(m){tmode=m;store.set('tmode',m);$('touch').classList.toggle('arrows',m==='arr');$('tmJoy').classList.toggle('sel',m==='joy');$('tmArr').classList.toggle('sel',m==='arr')}
+setTMode(tmode);$('tmJoy').onclick=()=>setTMode('joy');$('tmArr').onclick=()=>setTMode('arr');
+function hold(id,f){const el=$(id),ids=new Set();
+  const on=e=>{e.preventDefault();audioInit();ids.add(e.pointerId);try{el.setPointerCapture(e.pointerId)}catch(_){};el.classList.add('dn');inp[f]=1};
+  const off=e=>{ids.delete(e.pointerId);if(!ids.size){el.classList.remove('dn');inp[f]=0}};
+  el.addEventListener('pointerdown',on);for(const t of['pointerup','pointercancel','lostpointercapture'])el.addEventListener(t,off);}
+hold('tGas','tg');hold('tBrk','tb');hold('tEb','te');hold('tL','tl');hold('tR','tr');
+$('tPause').addEventListener('pointerdown',e=>{e.preventDefault();if(st==='run'){st='pause';show('pause')}});
+{const z=$('tJoy'),base=z.querySelector('.base'),knob=z.querySelector('.knob');let pid=null,cx=0,cy=0;const R=58;
+  const home=()=>{const r=z.getBoundingClientRect();cx=Math.max(100,r.width*.34);cy=r.height-100;base.style.left=knob.style.left=cx+'px';base.style.top=knob.style.top=cy+'px';z.style.opacity=.7};
+  home();addEventListener('resize',home);
+  const mv=e=>{const r=z.getBoundingClientRect();let dx=e.clientX-r.left-cx,dy=e.clientY-r.top-cy;const d=Math.hypot(dx,dy);if(d>R){dx*=R/d;dy*=R/d}
+    knob.style.left=cx+dx+'px';knob.style.top=cy+dy+'px';const v=dx/R;inp.js=Math.sign(v)*Math.min(1,Math.max(0,(Math.abs(v)-.08)/.92))};
+  z.addEventListener('pointerdown',e=>{e.preventDefault();audioInit();if(pid!==null)return;pid=e.pointerId;try{z.setPointerCapture(pid)}catch(_){}
+    const r=z.getBoundingClientRect();cx=e.clientX-r.left;cy=e.clientY-r.top;base.style.left=cx+'px';base.style.top=cy+'px';z.style.opacity=1;mv(e)});
+  z.addEventListener('pointermove',e=>{if(e.pointerId===pid)mv(e)});
+  const up=e=>{if(e.pointerId!==pid)return;pid=null;inp.js=0;home()};
+  for(const t of['pointerup','pointercancel','lostpointercapture'])z.addEventListener(t,up);}
 addEventListener('contextmenu',e=>e.preventDefault());
 addEventListener('mousedown',e=>{
   audioInit();
@@ -569,7 +646,7 @@ addEventListener('mousedown',e=>{
 addEventListener('mouseup',e=>{if(e.button===0)inp.gas=0;if(e.button===2)inp.brk=0;if(e.button===1)inp.eb=0});
 addEventListener('mousemove',e=>{inp.mx=e.clientX;inp.my=e.clientY;inp.inside=true;if(!(e.buttons&1))inp.gas=0;if(!(e.buttons&2))inp.brk=0});
 document.addEventListener('mouseleave',()=>{inp.inside=false});
-addEventListener('blur',()=>{Object.assign(inp,{gas:0,brk:0,eb:0,l:0,r:0,up:0,dn:0});if(st==='run'){st='pause';show('pause')}});
+addEventListener('blur',()=>{Object.assign(inp,{gas:0,brk:0,eb:0,l:0,r:0,up:0,dn:0,tg:0,tb:0,te:0,tl:0,tr:0,js:0});if(st==='run'){st='pause';show('pause')}});
 function key(e,v){
   const k=e.key.toLowerCase();
   if(e.code==='Space'||k==='shift'){inp.eb=v;e.preventDefault()}
@@ -725,12 +802,14 @@ function update(dt){
     copSkill=Math.min(1,elapsed/150);const ss=Math.floor(copSkill*3+1e-6);if(ss>skillStep){skillStep=ss;pop(ss>=3?'Police d\'élite !':'La police s\'améliore !','#7fb2ff',28)}
     const ms=Math.floor((mul-1)/.1+1e-6);if(ms>mulStep){mulStep=ms;pop('Vitesse ×'+mul.toFixed(1)+' !','#ff9a3a',30)}
   }
-  const gas=running&&(inp.gas||inp.up)?1:0,brk=running&&(inp.brk||inp.dn)?1:0;
-  car.thr=gas;car.brkIn=st==='over'?.4:brk;car.eb=running?inp.eb:0;
+  const tON=isTouch&&(st==='run'||st==='count');if(tON!==touchShown){touchShown=tON;$('touch').classList.toggle('on',tON)}
+  const gas=running&&(inp.gas||inp.up||inp.tg)?1:0,brk=running&&(inp.brk||inp.dn||inp.tb)?1:0;
+  car.thr=gas;car.brkIn=st==='over'?.4:brk;car.eb=running?(inp.eb||inp.te):0;
   car.rev=brk&&!gas&&car.lx<1.2?1:0;
   if(nitro>0&&gas){car.boost=1;nitro=Math.max(0,nitro-dt*.33)}else car.boost=0;
-  let target=0;const kb=inp.r-inp.l;
+  let target=0;const kb=(inp.r||inp.tr)-(inp.l||inp.tl);
   if(kb)target=kb;
+  else if(isTouch){target=running?inp.js:0}
   else if(mode==='mouse'&&inp.inside&&running){
     const w=screenToWorld(inp.mx,inp.my),dx=w.x-car.x,dy=w.y-car.y;
     if(Math.hypot(dx,dy)>2.5){const a=Math.atan2(dy,dx);target=car.lx<-1?-clamp(wrapA(a-car.h-Math.PI)*2,-1,1):clamp(wrapA(a-car.h)*1.7,-1,1)}
@@ -1222,7 +1301,8 @@ function draw(){
     ctx.fillStyle='rgba(0,0,0,.45)';ctx.fillText(p.text,W/2+3,y+3);ctx.fillStyle=p.color;ctx.fillText(p.text,W/2,y);
     ctx.globalAlpha=1;
   });
-  if(st==='run'&&inp.inside&&mode==='mouse'){
+  if(isTouch){}
+  else if(st==='run'&&inp.inside&&mode==='mouse'){
     const sx=inp.mx,sy=inp.my;
     ctx.strokeStyle=MAP.theme==='ice'?'rgba(20,40,70,.9)':'rgba(255,255,255,.9)';ctx.lineWidth=2;ctx.beginPath();ctx.arc(sx,sy,10,0,7);ctx.stroke();
     ctx.beginPath();ctx.moveTo(sx-16,sy);ctx.lineTo(sx-6,sy);ctx.moveTo(sx+6,sy);ctx.lineTo(sx+16,sy);ctx.moveTo(sx,sy-16);ctx.lineTo(sx,sy-6);ctx.moveTo(sx,sy+6);ctx.lineTo(sx,sy+16);ctx.stroke();
