@@ -2,6 +2,14 @@
 <html lang="fr"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Drift Rush</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#16191d">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Drift Rush">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
 <meta name="claude:search" content="Jeu de voiture 2D arcade vu de dessus : on pilote une voiture de course avec une vraie physique d'adhérence, de dérive et un frein à main, poursuivi par des voitures de police qui cherchent à nous percuter, une de plus à chaque tour. Clic gauche pour accélérer, clic droit pour freiner, espace pour le frein à main, la direction suit la souris. Physique à quatre roues avec boîte de vitesses, propulsion ou 4×4. Notes de virage façon copilote de rallye, vue qui s'élargit avec la vitesse. Dix circuits dont Tokyo de nuit au néon, un col japonais avec cerisiers et toriis, un désert, une forêt sous la pluie, un port de nuit, une plage au couchant, un slalom de cônes et un lac gelé. La caméra suit et tourne avec la voiture. Un garage permet d'acheter six voitures et des améliorations (moteur, swap V8, pneus neige ou slicks, freins sport, carrosserie, nitro) avec les crédits gagnés. La vitesse augmente avec le temps, les drifts font des combos, fantôme du meilleur tour, pom-pom girls devant la tribune.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bungee&family=Rubik:wght@400;600;800&display=swap" rel="stylesheet">
@@ -1382,5 +1390,8 @@ car.look=setup.look;
 loadMap(mapI);spawn();cam.x=car.x;cam.y=car.y;renderMaps();
 requestAnimationFrame(frame);
 }
+</script>
+<script>
+if('serviceWorker' in navigator&&location.protocol==='https:'&&/github\.io$/.test(location.hostname)){addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{})})}
 </script>
 </body></html>
