@@ -1,1 +1,12 @@
-# JEU-voiture-
+# Drift Rush
+
+Jeu de voiture 2D arcade en un seul fichier HTML (canvas) : physique 4 roues, drift, police, 10 maps, garage avec 12 voitures et améliorations.
+
+## Jouer
+
+Ouvre `index.html` dans un navigateur.
+
+- Clic gauche : accélérer
+- Clic droit : freiner
+- Espace : frein à main
+- La voiture vise le curseur (option clavier Q/D)
