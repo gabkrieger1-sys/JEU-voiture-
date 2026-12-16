@@ -16,8 +16,8 @@
 <style>
 :root{--y:#ffcc1a;--r:#e8312a;--b:#2a6fd1;--k:#1b1e22}
 *{box-sizing:border-box}
-html,body{margin:0;height:100%;overflow:hidden;background:#3f8a37;font:16px/1.4 Rubik,system-ui,sans-serif;color:#fff;user-select:none;-webkit-user-select:none}
-canvas#c{display:block;width:100vw;height:100vh;cursor:none}
+html,body{margin:0;height:100%;overflow:hidden;background:#16191d;font:16px/1.4 Rubik,system-ui,sans-serif;color:#fff;user-select:none;-webkit-user-select:none}
+canvas#c{display:block;position:fixed;left:0;top:0;width:100%;height:100%;cursor:none}
 .hud{position:fixed;pointer-events:none;text-shadow:0 2px 0 rgba(0,0,0,.45)}
 .big{font-family:Bungee,Impact,sans-serif;line-height:1}
 .lab{font-size:13px;font-weight:800;opacity:.9}
@@ -358,8 +358,9 @@ const store={get(k,d){try{const v=localStorage.getItem('driftrush.'+k);return v=
 const fmt=n=>Math.round(n).toLocaleString('fr-FR');
 var QLOW=false;
 let W=0,H=0,DPR=1;
-function resize(){DPR=Math.min(window.devicePixelRatio||1,QLOW?1:2);W=innerWidth;H=innerHeight;cv.width=W*DPR;cv.height=H*DPR}
-addEventListener('resize',resize);resize();
+function resize(){DPR=Math.min(window.devicePixelRatio||1,QLOW?1:2);const r=cv.getBoundingClientRect();W=Math.round(r.width)||innerWidth;H=Math.round(r.height)||innerHeight;cv.width=W*DPR;cv.height=H*DPR}
+addEventListener('resize',resize);addEventListener('orientationchange',()=>{resize();setTimeout(resize,250);setTimeout(resize,700)});
+if(window.visualViewport)visualViewport.addEventListener('resize',resize);document.addEventListener('fullscreenchange',()=>setTimeout(resize,100));resize();
 let seed=7;const rnd=()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
 
 // ---------------- maps
@@ -461,7 +462,6 @@ function loadMap(k){
   mapI=k;MAP=MAPS[k];HW=MAP.hw;GR=MAP.gr;BAR=HW+GR;TH=THEMES[MAP.theme];
   seed=k*977+7;
   if(!pats[MAP.theme])pats[MAP.theme]={bg:TH.bg(),run:TH.run(),road:TH.road()};
-  document.body.style.background=TH.page;
   T=buildTrack(MAP.pts);N=T.length;SEG=N/NCP;
   buildChunks();
   minX=minY=1e9;maxX=maxY=-1e9;for(const s of T){minX=Math.min(minX,s.x);minY=Math.min(minY,s.y);maxX=Math.max(maxX,s.x);maxY=Math.max(maxY,s.y)}
@@ -734,7 +734,8 @@ function goLandscape(){if(!isTouch)return;try{const d=document.documentElement,f
 const portraitQ=matchMedia('(orientation:portrait)');
 portraitQ.addEventListener('change',()=>{if(portraitQ.matches&&isTouch)pauseGame()});
 let pausedFrom='run';
-function pauseGame(){if(st==='run'||st==='count'){pausedFrom=st;st='pause';show('pause');musicDuck(true)}}
+function releaseAll(){for(const h of HELD)h.rel();joyReset()}
+function pauseGame(){releaseAll();if(st==='run'||st==='count'){pausedFrom=st;st='pause';show('pause');musicDuck(true)}}
 function resumeGame(){if(st!=='pause')return;hideAll();st=pausedFrom;musicDuck(false)}
 // ---------- effets
 const easeBack=x=>{const c=2.2;return 1+(c+1)*Math.pow(x-1,3)+c*Math.pow(x-1,2)};
@@ -892,10 +893,20 @@ let lastTouch=-1e9;
 addEventListener('touchstart',()=>{lastTouch=performance.now();if(!isTouch)setTouch(true)},{passive:true});
 function setTMode(m){tmode=m;store.set('tmode',m);$('touch').classList.toggle('arrows',m==='arr');$('tmJoy').classList.toggle('sel',m==='joy');$('tmArr').classList.toggle('sel',m==='arr')}
 setTMode(tmode);$('tmJoy').onclick=()=>setTMode('joy');$('tmArr').onclick=()=>setTMode('arr');
+const HELD=[];
 function hold(id,f){const el=$(id),ids=new Set();
   const on=e=>{e.preventDefault();audioInit();ids.add(e.pointerId);try{el.setPointerCapture(e.pointerId)}catch(_){};el.classList.add('dn');inp[f]=1};
-  const off=e=>{ids.delete(e.pointerId);if(!ids.size){el.classList.remove('dn');inp[f]=0}};
-  el.addEventListener('pointerdown',on);for(const t of['pointerup','pointercancel','lostpointercapture'])el.addEventListener(t,off);}
+  const rel=()=>{ids.clear();el.classList.remove('dn');inp[f]=0};
+  const off=e=>{ids.delete(e.pointerId);if(!ids.size)rel()};
+  el.addEventListener('pointerdown',on);for(const t of['pointerup','pointercancel','lostpointercapture'])el.addEventListener(t,off);
+  HELD.push({el,f,rel,ids});}
+// filet de sécurité : si un doigt se lève sans que le bouton le sache, on relâche
+function touchCheck(e){const ts=[...(e.touches||[])];
+  for(const h of HELD){if(!inp[h.f])continue;const r=h.el.getBoundingClientRect(),m=36;
+    if(!ts.some(t=>t.clientX>r.left-m&&t.clientX<r.right+m&&t.clientY>r.top-m&&t.clientY<r.bottom+m))h.rel()}
+  if(!ts.length)joyReset()}
+addEventListener('touchend',touchCheck,{capture:true,passive:true});addEventListener('touchcancel',touchCheck,{capture:true,passive:true});
+let joyReset=()=>{};
 hold('tGas','tg');hold('tBrk','tb');hold('tEb','te');hold('tL','tl');hold('tR','tr');
 $('tPause').addEventListener('pointerdown',e=>{e.preventDefault();pauseGame()});
 let joyHome=()=>{};
@@ -908,6 +919,7 @@ let joyHome=()=>{};
     const r=z.getBoundingClientRect();cx=e.clientX-r.left;cy=e.clientY-r.top;base.style.left=cx+'px';base.style.top=cy+'px';z.style.opacity=1;mv(e)});
   z.addEventListener('pointermove',e=>{if(e.pointerId===pid)mv(e)});
   const up=e=>{if(e.pointerId!==pid)return;pid=null;inp.js=0;home()};
+  joyReset=()=>{if(pid!==null){pid=null;inp.js=0;home()}};
   for(const t of['pointerup','pointercancel','lostpointercapture'])z.addEventListener(t,up);}
 addEventListener('contextmenu',e=>e.preventDefault());
 addEventListener('mousedown',e=>{
