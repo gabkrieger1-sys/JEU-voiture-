@@ -1067,7 +1067,7 @@ function audioTick(slip){
 // ---------------- boucle
 let last=performance.now(),acc=0;const DT=1/120;
 let slowT=0;
-function frame(now){let dt=clamp((now-last)/1000,0,.05);last=now;clock+=dt;autoQ(dt);musicTick();let ts=1;if(slowT>0&&st!=='pause'){slowT-=dt;ts=slowT>.15?.3:.3+(.15-slowT)/.15*.7}update(dt*ts);draw();requestAnimationFrame(frame)}
+function frame(now){let dt=clamp((now-last)/1000,0,.05);last=now;clock+=dt;if(innerWidth!==W||innerHeight!==H)resize();autoQ(dt);musicTick();let ts=1;if(slowT>0&&st!=='pause'){slowT-=dt;ts=slowT>.15?.3:.3+(.15-slowT)/.15*.7}update(dt*ts);draw();requestAnimationFrame(frame)}
 function pxm(){return isTouch?Math.max(5.5,Math.min(W,H)/60):Math.max(8,Math.min(W,H)/50)}
 const camAY=()=>camMode==='car'&&st!=='menu'?cam.ay:.5;
 function camT(g,k){g.setTransform(k,0,0,k,0,0);g.translate(W/2+shx,H*camAY()+shy);const sc=pxm()*cam.z;g.scale(sc,sc);g.rotate(-cam.r);g.translate(-cam.x,-cam.y)}
