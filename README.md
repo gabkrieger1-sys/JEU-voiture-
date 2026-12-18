@@ -1,6 +1,6 @@
 # Drift Rush
 
-Jeu de voiture 2D arcade en un seul fichier HTML (canvas) : physique 4 roues, drift, police, 10 maps, garage avec 12 voitures et améliorations.
+Jeu de voiture arcade en 3D low-poly (three.js intégré) en un seul fichier HTML : physique 4 roues, drift, police, 10 maps, garage avec 12 voitures et améliorations.
 
 ## Jouer
 
