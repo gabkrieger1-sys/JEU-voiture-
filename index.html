@@ -6442,17 +6442,28 @@ edC.addEventListener('pointermove',e=>{if(!ED.draw)return;const p=edW(e.clientX,
 for(const t of['pointerup','pointercancel'])edC.addEventListener(t,()=>{if(!ED.draw)return;ED.draw=false;edBuild()});
 function edBuild(){const R=ED.raw;let L=0;for(let i=1;i<R.length;i++)L+=Math.hypot(R[i][0]-R[i-1][0],R[i][1]-R[i-1][1]);
   if(L<300){ED.pts=null;edDraw();edMsg('Trop court : fais un plus grand circuit.',1);return}
-  // rééchantillonnage tous les 28 unités, en boucle fermée
-  const C=R.concat([R[0]]),out=[];let acc=0,next=0;
-  for(let i=1;i<C.length;i++){const[a,b]=[C[i-1],C[i]],l=Math.hypot(b[0]-a[0],b[1]-a[1]);while(l>0&&next<=acc+l){const t=(next-acc)/l;out.push([a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t]);next+=28}acc+=l}
-  let P=out;for(let k=0;k<3;k++)P=P.map((p,i)=>{const a=P[(i-1+P.length)%P.length],c=P[(i+1)%P.length];return[(a[0]+2*p[0]+c[0])/4,(a[1]+2*p[1]+c[1])/4]});
-  // le départ sur la plus longue ligne droite
+  // léger anti-tremblement, puis simplification qui garde les angles (Douglas-Peucker)
+  let Q=R.map((p,i)=>{const a=R[Math.max(0,i-1)],c=R[Math.min(R.length-1,i+1)];return[(a[0]+2*p[0]+c[0])/4,(a[1]+2*p[1]+c[1])/4]});
+  if(Math.hypot(Q[0][0]-Q[Q.length-1][0],Q[0][1]-Q[Q.length-1][1])<20)Q.pop();
+  const dp=(a,b,keep)=>{let md=0,mi=-1;const[ax,ay]=Q[a],[bx,by]=Q[b],l=Math.hypot(bx-ax,by-ay)||1;
+    for(let i=a+1;i<b;i++){const d=Math.abs((bx-ax)*(ay-Q[i][1])-(ax-Q[i][0])*(by-ay))/l;if(d>md){md=d;mi=i}}
+    if(md>2.5){dp(a,mi,keep);keep.push(mi);dp(mi,b,keep)}};
+  const K=[0];dp(0,Q.length-1,K);K.push(Q.length-1);K.sort((x,y)=>x-y);
+  let P=[];for(let k=0;k<K.length;k++){const a=Q[K[k]],b=Q[K[(k+1)%K.length]];P.push(a);
+    // segments longs découpés pour que la courbe suive bien le trait
+    const n=Math.floor(Math.hypot(b[0]-a[0],b[1]-a[1])/40);for(let j=1;j<=n;j++){const t=j/(n+1);P.push([a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t])}}
+  // points trop rapprochés fusionnés
+  P=P.filter((p,i)=>{const q=P[(i+1)%P.length];return Math.hypot(p[0]-q[0],p[1]-q[1])>6||i===P.length-1});
   ED.pts=P.map(p=>[Math.round(p[0]),Math.round(p[1])]);edCheck()}
 function edCheck(){ED.ok=false;ED.bad=[];ED.T=null;if(!ED.pts){edDraw();return}
   const hw=+$('edW').value;let T=buildTrack(ED.pts);
   // virages trop serrés : on lisse un peu plus
-  for(let pass=0;pass<5;pass++){let tight=false;for(let i=0;i<T.length;i+=3){const a=T[(i-6+T.length)%T.length],b=T[(i+6)%T.length];const da=Math.acos(clamp(a.tx*b.tx+a.ty*b.ty,-1,1));if(24/Math.max(da,1e-3)<hw*1.25){tight=true;break}}
-    if(!tight)break;const P=ED.pts;ED.pts=P.map((p,i)=>{const a=P[(i-1+P.length)%P.length],c=P[(i+1)%P.length];return[Math.round((a[0]+2*p[0]+c[0])/4),Math.round((a[1]+2*p[1]+c[1])/4)]});T=buildTrack(ED.pts)}
+  // seuls les virages plus serrés que la largeur de la route sont adoucis, et seulement là où il faut
+  for(let pass=0;pass<12;pass++){const P=ED.pts,fix=new Set();
+    for(let i=0;i<T.length;i+=2){const a=T[(i-5+T.length)%T.length],b=T[(i+5)%T.length];const da=Math.acos(clamp(a.tx*b.tx+a.ty*b.ty,-1,1));
+      if(20/Math.max(da,1e-3)<hw*1.05){let bd=1e9,bk=0;P.forEach((p,k)=>{const d=(p[0]-T[i].x)**2+(p[1]-T[i].y)**2;if(d<bd){bd=d;bk=k}});fix.add(bk)}}
+    if(!fix.size)break;
+    ED.pts=P.map((p,i)=>{if(!fix.has(i)&&!fix.has((i+1)%P.length)&&!fix.has((i-1+P.length)%P.length))return p;const a=P[(i-1+P.length)%P.length],c=P[(i+1)%P.length];return[Math.round((a[0]+2*p[0]+c[0])/4),Math.round((a[1]+2*p[1]+c[1])/4)]});T=buildTrack(ED.pts)}
   ED.T=T;const n=T.length,gap=Math.ceil((hw*2+30)*1.6/STEP);let md=1e9;
   for(let i=0;i<n;i+=3)for(let j=i+gap;j<n;j+=3){if(n-j+i<gap)break;const d=Math.hypot(T[i].x-T[j].x,T[i].y-T[j].y);if(d<md)md=d;if(d<hw*2+6){for(const q of[T[i],T[j]])if(ED.bad.length<60&&!ED.bad.some(b=>Math.hypot(b.x-q.x,b.y-q.y)<hw*2))ED.bad.push(q)}}
   ED.md=md;ED.ok=!ED.bad.length;edDraw();
