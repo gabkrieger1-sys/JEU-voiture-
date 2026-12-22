@@ -240,6 +240,19 @@ button.go{animation:goP 1.6s ease-in-out infinite}
 .maps{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:6px;margin:0 0 10px;touch-action:pan-x;scrollbar-width:thin}
 .maps button{flex:0 0 168px;scroll-snap-align:start}
 .maps button.lock{opacity:.5}
+.maps button.new{border:3px dashed #ffcc1a88;background:transparent;align-items:center;justify-content:center;text-align:center}
+.maps button.new b{font-size:22px;color:var(--y)}
+.maps button .ed{position:absolute;top:6px;right:8px;font:700 15px Rubik,sans-serif;color:var(--y);padding:2px 6px;border-radius:6px;background:#0005}
+.maps button{position:relative}
+#editor.show{display:block;padding:0;background:#1b1f24}
+#editor .edw{position:absolute;inset:0;display:flex;flex-direction:column}
+#editor .edbar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px 10px;background:#262b32;border-bottom:2px solid #000}
+#editor .edbar input,#editor .edbar select{font:600 14px Rubik,sans-serif;padding:8px;border-radius:8px;border:0;background:#3a3f47;color:#fff;max-width:150px}
+#editor .edbar button{padding:8px 12px;font-size:14px}
+#editor .sp{flex:1}
+#edC{flex:1;width:100%;min-height:0;touch-action:none;cursor:crosshair;display:block}
+#edMsg{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);background:#000b;color:#fff;font:600 14px Rubik,sans-serif;padding:8px 14px;border-radius:10px;pointer-events:none;text-align:center;max-width:90%}
+#edMsg.bad{color:#ff8a7a}
 .maps button .md{font:800 12px Rubik,sans-serif;letter-spacing:1px}
 .daily{width:100%;text-align:left;display:flex;flex-direction:column;gap:2px;background:linear-gradient(90deg,#3b2a0e,#33383f);border:2px solid #ffcc1a55;margin:0 0 12px}
 .daily small{font:600 13px Rubik,sans-serif;opacity:.85}
@@ -345,6 +358,9 @@ body[data-mode=chrono] #cops,body[data-mode=chrono] #mulx,body[data-mode=zen] #c
 <div class="row" style="margin:0"><button class="go" id="gPlay">Jouer</button><button id="gBack">Retour</button><span class="lab">Gagne des crédits : score, tours, polices, médailles, défi du jour.</span></div>
 </div></div>
 
+<div class="ov" id="editor"><div class="edw">
+<div class="edbar"><input id="edName" maxlength="18" placeholder="Nom de la map"><select id="edDeco" title="Décor"></select><select id="edW" title="Largeur"><option value="6.5">Étroite</option><option value="8.5" selected>Normale</option><option value="10.5">Large</option></select><button id="edClear">Effacer</button><button id="edDel">Supprimer</button><span class="sp"></span><button id="edBack">Retour</button><button class="go" id="edGo">Rouler</button></div>
+<canvas id="edC"></canvas><div id="edMsg"></div></div></div>
 <div class="ov" id="pause"><div class="card">
 <h2>Pause</h2><p class="sub keyonly">Échap pour reprendre, R pour recommencer.</p>
 <div class="row" style="margin:0"><button class="go" id="resume">Reprendre</button><button id="pRestart">Recommencer</button><button id="pEnd">Terminer et encaisser</button><button id="pSet">Réglages</button><button id="pMute">Son</button><button id="pMenu">Menu</button></div>
@@ -4672,6 +4688,9 @@ const THEMES={
 };
 let EL,ER,CL,CR,RAD=new Float32Array(0),lamps=[],drops=[],corners=[];
 const STEP=2,NCP=8;
+const NB=MAPS.length;
+for(const c of store.get('custom',[]))if(c&&c.pts&&c.pts.length>3)MAPS.push(customMap(c));
+function customMap(c){const b=MAPS.find(m=>m.id===c.base)||MAPS[0];const m=Object.assign({},b,{id:c.id,name:c.name||'Ma map',desc:'Map perso · décor '+b.name,hw:c.hw,gr:c.gr,pts:c.pts,custom:true,base:b.id});delete m.len;delete m.slalom;return m}
 let MAP,mapI=clamp(store.get('map',0)|0,0,MAPS.length-1),HW,GR,BAR,T=[],N=0,SEG=0,P0,PL,PR,TH,pats={},minX,minY,maxX,maxY,stand,decos=[],gates=[],cones=[];
 let mmS,mmO,mmPath;
 function buildTrack(C){
@@ -4976,8 +4995,8 @@ const portraitQ=matchMedia('(orientation:portrait)');
 portraitQ.addEventListener('change',()=>{if(portraitQ.matches&&isTouch)pauseGame()});
 let pausedFrom='run';
 function releaseAll(){for(const h of HELD)h.rel();joyReset()}
-function pauseGame(){releaseAll();if(st==='run'||st==='count'){pausedFrom=st;st='pause';show('pause');musicDuck(true)}}
-function resumeGame(){if(st!=='pause')return;hideAll();st=pausedFrom;musicDuck(false)}
+function pauseGame(){releaseAll();if(st==='run'||st==='count'){pausedFrom=st;st='pause';show('pause');musicDuck(true);applyVol()}}
+function resumeGame(){if(st!=='pause')return;hideAll();st=pausedFrom;musicDuck(false);applyVol()}
 // ---------- effets
 const easeBack=x=>{const c=2.2;return 1+(c+1)*Math.pow(x-1,3)+c*Math.pow(x-1,2)};
 function ring(x,y,col,r0,vr,life){parts.push({x,y,vx:0,vy:0,r:r0||.5,vr:vr||22,life:life||.5,t:0,k:'ring',col:col||'255,255,255'})}
@@ -5065,7 +5084,7 @@ function start(fromDaily){goLandscape();picks=[];pickT=1;Object.assign(RS,{near:
   cam.x=car.x;cam.y=car.y;
 }
 let lastBeep=3;
-function hideAll(){for(const id of['menu','over','pause','garage','settings','missions'])$(id).classList.remove('show')}
+function hideAll(){for(const id of['menu','over','pause','garage','settings','missions','editor'])$(id).classList.remove('show')}
 function show(id){hideAll();$(id).classList.add('show')}
 function pop(text,color,size){pops.push({text,color,size:size||30,t:0});if(pops.length>5)pops.shift()}
 function bank(){
@@ -5262,7 +5281,7 @@ function audioInit(){
     applyVol();
   }catch(e){A=null}
 }
-function applyVol(){if(!A)return;const t=A.ac.currentTime;A.master.gain.setTargetAtTime(muted?0:.6,t,.02);A.sfxG.gain.setTargetAtTime(FX.sfx/100,t,.02);A.musG.gain.setTargetAtTime(FX.mus/100*.55*(A.duck?.35:1),t,.15)}
+function applyVol(){if(!A)return;const t=A.ac.currentTime;A.master.gain.setTargetAtTime(muted?0:.6,t,.02);A.sfxG.gain.setTargetAtTime(st==='pause'?0:FX.sfx/100,t,st==='pause'?.01:.02);A.musG.gain.setTargetAtTime(FX.mus/100*.55*(A.duck?.35:1),t,.15)}
 function musicDuck(v){if(A){A.duck=v;applyVol()}}
 function uiClick(bad){if(!A)return;bad?tone(220,160,.08,'square',.08):tone(1400,1900,.05,'triangle',.07)}
 function tone(f1,f2,dur,type,vol,delay,out){
@@ -6348,33 +6367,33 @@ $('modes').addEventListener('click',e=>{const b=e.target.closest('button');if(b)
 let MED=store.get('medals',{});
 const MEDP=[0,5000,14000,28000],MED_REW=[0,200,600,1400],MEDN=['','de bronze','d\'argent','d\'or'],MEDI=['','🥉','🥈','🥇'],MEDC=['#555','#cd7f32','#c0c6cf','#ffcc1a'];
 function medalsOf(id){return MED[id]||(MED[id]={p:0,c:0})}
-function mapMul(m){return m.id==='glace'?.75:m.id==='epingles'?.85:1}
+function mapMul(m){if(m.base)m=MAPS.find(b=>b.id===m.base)||m;return m.id==='glace'?.75:m.id==='epingles'?.85:1}
 function pMedal(m,sc){const k=mapMul(m);let r=0;for(let i=1;i<4;i++)if(sc>=MEDP[i]*k)r=i;return r}
 function trackLen(m){if(!m.len)m.len=buildTrack(m.pts).length*STEP;return m.len}
 function cRef(m){const L=trackLen(m);return[0,L/(18*m.pace),L/(22*m.pace),L/(26*m.pace)]}
 function cMedal(m,t){if(!t)return 0;const R=cRef(m);let r=0;for(let i=1;i<4;i++)if(t<=R[i])r=i;return r}
 function totalMedals(){let n=0;for(const k in MED)n+=(MED[k].p||0)+(MED[k].c||0);return n}
 const UNLOCK=[0,0,1,2,3,4,6,8,10,12];
-function unlocked(i){const m=MAPS[i];return totalMedals()>=UNLOCK[i]||store.get('best.'+m.id,0)>0||(m.id==='circuit')}
+function unlocked(i){const m=MAPS[i];return m.custom||totalMedals()>=UNLOCK[i]||store.get('best.'+m.id,0)>0||(m.id==='circuit')}
 function renderMaps(){
   const tm=totalMedals();
   $('maps').innerHTML=MAPS.map((m,i)=>{const ok=unlocked(i),M=medalsOf(m.id);
     const rec=gmode==='chrono'?store.get('ctot.'+m.id,0):store.get(gmode==='zen'?'zbest.'+m.id:'best.'+m.id,m.id==='circuit'&&gmode==='pursuit'?store.get('best',0):0);
     const md=gmode==='zen'?'':`<span class="md" style="color:${MEDC[gmode==='chrono'?M.c:M.p]}">${'●'.repeat(gmode==='chrono'?M.c:M.p)}${'○'.repeat(3-(gmode==='chrono'?M.c:M.p))}</span>`;
-    return`<button data-i="${i}" class="${i===mapI?'sel':''} ${ok?'':'lock'}"><b>${ok?'':'🔒 '}${m.name}</b><span class="d">${ok?m.desc:'Débloquée à '+UNLOCK[i]+' médaille'+(UNLOCK[i]>1?'s':'')+' (tu en as '+tm+')'}</span>${md}<em>${ok?(gmode==='chrono'?(rec?'Record '+rec.toFixed(2)+' s':'Pas de record'):'Record '+fmt(rec)):''}</em></button>`}).join('');
-  $('mMed').textContent=tm?'Médailles : '+tm+' / '+MAPS.length*6:'';
+    return`<button data-i="${i}" class="${i===mapI?'sel':''} ${ok?'':'lock'}"><b>${ok?'':'🔒 '}${m.name}</b><span class="d">${ok?m.desc:'Débloquée à '+UNLOCK[i]+' médaille'+(UNLOCK[i]>1?'s':'')+' (tu en as '+tm+')'}</span>${md}<em>${ok?(gmode==='chrono'?(rec?'Record '+rec.toFixed(2)+' s':'Pas de record'):'Record '+fmt(rec)):''}</em>${m.custom?'<span class="ed" data-ed="'+i+'">✎</span>':''}</button>`}).join('')+'<button class="new" data-new="1"><b>+ Créer</b><span class="d">Dessiner ma map</span></button>';
+  $('mMed').textContent=tm?'Médailles : '+tm+' / '+NB*6:'';
   $('mStreak').textContent=STRK.n>1&&STRK.last>=dayNum()-1?'Série : '+STRK.n+' jours':'';
   renderDaily();
   const sel=$('maps').querySelector('.sel');if(sel)sel.scrollIntoView({block:'nearest',inline:'nearest'});
 }
-$('maps').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const i=+b.dataset.i;
+$('maps').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.new){uiClick();edOpen(-1);return}const pe=e.target.closest('[data-ed]');if(pe){uiClick();edOpen(+pe.dataset.ed);return}const i=+b.dataset.i;
   if(!unlocked(i)){uiClick(1);b.animate([{transform:'translateX(-6px)'},{transform:'translateX(6px)'},{transform:'none'}],{duration:220});return}
   uiClick();loadMap(i);spawn();cam.x=car.x;cam.y=car.y;cam.mi=0;skN=0;renderMaps()});
 // défi du jour
 const dayNum=()=>Math.floor((Date.now()-new Date().getTimezoneOffset()*6e4)/864e5);
 const DMODS=[{k:'cops',t:'Police en double'},{k:'grip',t:'Pneus usés : −15 % de grip'},{k:'fast',t:'Départ déjà à vitesse ×1,25'},{k:'fragile',t:'Carrosserie fragile : −40 %'},{k:'nitro',t:'Réservoir de nitro plein au départ'}];
 function dailyDef(){const d=dayNum();let h=(d*2654435761)>>>0||1;const r=()=>{h^=h<<13;h>>>=0;h^=h>>>17;h^=h<<5;h>>>=0;return h/4294967296};r();
-  const map=Math.floor(r()*MAPS.length),mod=DMODS[Math.floor(r()*DMODS.length)],target=Math.round((6000+r()*8000)*mapMul(MAPS[map])/500)*500;return{d,map,mod,target}}
+  const map=Math.floor(r()*NB),mod=DMODS[Math.floor(r()*DMODS.length)],target=Math.round((6000+r()*8000)*mapMul(MAPS[map])/500)*500;return{d,map,mod,target}}
 let DST=store.get('daily',{d:0,done:false}),STRK=store.get('streak',{last:0,n:0});
 function renderDaily(){const D=dailyDef(),done=DST.d===D.d&&DST.done;const b=$('daily');b.classList.toggle('done',done);
   b.innerHTML=`<b>${done?'✔ Défi du jour réussi':'★ Défi du jour'} · ${MAPS[D.map].name}</b><small>${D.mod.t} · objectif ${fmt(D.target)} points en Poursuite · ${done?'reviens demain':'+'+fmt(600+100*Math.min(STRK.last===dayNum()-1?STRK.n+1:1,7))+' crédits'}</small>`}
@@ -6404,8 +6423,71 @@ function buzz(ms){if(FX.vib&&isTouch&&navigator.vibrate)try{navigator.vibrate(ms
 function toggleMute(){muted=!muted;store.set('mute',muted);applyVol();document.body.classList.toggle('muted',muted);$('pMute').textContent=muted?'Son : coupé':'Son : activé'}
 $('pMute').onclick=toggleMute;$('tMute').addEventListener('pointerdown',e=>{e.preventDefault();audioInit();toggleMute()});
 document.body.classList.toggle('muted',muted);$('pMute').textContent=muted?'Son : coupé':'Son : activé';
-const ovOpen=()=>['garage','settings','missions'].some(id=>$(id).classList.contains('show'));
-function closeOv(){if($('settings').classList.contains('show'))show(setFrom);else if($('garage').classList.contains('show'))$('gBack').onclick();else show('menu')}
+// ---------- éditeur de map
+const ED={i:-1,raw:[],pts:null,T:null,bad:[],ok:false,draw:false,sc:1,ox:0,oy:0};
+const edC=$('edC'),edG=edC.getContext('2d');
+$('edDeco').innerHTML=MAPS.slice(0,NB).map(m=>`<option value="${m.id}">${m.name}</option>`).join('');
+function edOpen(i){ED.i=i;const m=i>=0?MAPS[i]:null;$('edName').value=m?m.name:'Ma map '+(MAPS.length-NB+1);$('edDeco').value=m?m.base:'circuit';$('edW').value=m?String(m.hw):'8.5';
+  ED.pts=m?m.pts.map(p=>p.slice()):null;ED.raw=[];$('edDel').style.display=m?'':'none';show('editor');edFit();edCheck();
+  edMsg(m?'Redessine le circuit d\'un seul trait, ou change le décor et la largeur.':'Dessine ton circuit d\'un seul trait, du doigt ou à la souris. Il se referme tout seul.')}
+function edClose(){show('menu');renderMaps()}
+function edMsg(t,bad){const e=$('edMsg');e.textContent=t;e.classList.toggle('bad',!!bad)}
+function edFit(){const r=edC.getBoundingClientRect(),dpr=Math.min(devicePixelRatio||1,2);edC.width=Math.max(10,r.width*dpr);edC.height=Math.max(10,r.height*dpr);
+  // 900 unités de monde sur le grand côté
+  ED.sc=Math.max(edC.width,edC.height)/900;ED.ox=edC.width/2;ED.oy=edC.height/2;edDraw()}
+addEventListener('resize',()=>{if($('editor').classList.contains('show'))edFit()});
+const edW=(x,y)=>{const r=edC.getBoundingClientRect(),k=edC.width/r.width;return[((x-r.left)*k-ED.ox)/ED.sc,((y-r.top)*k-ED.oy)/ED.sc]};
+edC.addEventListener('pointerdown',e=>{e.preventDefault();try{edC.setPointerCapture(e.pointerId)}catch(_){}ED.draw=true;ED.raw=[edW(e.clientX,e.clientY)];ED.pts=null;ED.T=null;ED.bad=[];edDraw()});
+edC.addEventListener('pointermove',e=>{if(!ED.draw)return;const p=edW(e.clientX,e.clientY),l=ED.raw[ED.raw.length-1];if(Math.hypot(p[0]-l[0],p[1]-l[1])>3){ED.raw.push(p);edDraw()}});
+for(const t of['pointerup','pointercancel'])edC.addEventListener(t,()=>{if(!ED.draw)return;ED.draw=false;edBuild()});
+function edBuild(){const R=ED.raw;let L=0;for(let i=1;i<R.length;i++)L+=Math.hypot(R[i][0]-R[i-1][0],R[i][1]-R[i-1][1]);
+  if(L<300){ED.pts=null;edDraw();edMsg('Trop court : fais un plus grand circuit.',1);return}
+  // rééchantillonnage tous les 28 unités, en boucle fermée
+  const C=R.concat([R[0]]),out=[];let acc=0,next=0;
+  for(let i=1;i<C.length;i++){const[a,b]=[C[i-1],C[i]],l=Math.hypot(b[0]-a[0],b[1]-a[1]);while(l>0&&next<=acc+l){const t=(next-acc)/l;out.push([a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t]);next+=28}acc+=l}
+  let P=out;for(let k=0;k<3;k++)P=P.map((p,i)=>{const a=P[(i-1+P.length)%P.length],c=P[(i+1)%P.length];return[(a[0]+2*p[0]+c[0])/4,(a[1]+2*p[1]+c[1])/4]});
+  // le départ sur la plus longue ligne droite
+  ED.pts=P.map(p=>[Math.round(p[0]),Math.round(p[1])]);edCheck()}
+function edCheck(){ED.ok=false;ED.bad=[];ED.T=null;if(!ED.pts){edDraw();return}
+  const hw=+$('edW').value;let T=buildTrack(ED.pts);
+  // virages trop serrés : on lisse un peu plus
+  for(let pass=0;pass<5;pass++){let tight=false;for(let i=0;i<T.length;i+=3){const a=T[(i-6+T.length)%T.length],b=T[(i+6)%T.length];const da=Math.acos(clamp(a.tx*b.tx+a.ty*b.ty,-1,1));if(24/Math.max(da,1e-3)<hw*1.25){tight=true;break}}
+    if(!tight)break;const P=ED.pts;ED.pts=P.map((p,i)=>{const a=P[(i-1+P.length)%P.length],c=P[(i+1)%P.length];return[Math.round((a[0]+2*p[0]+c[0])/4),Math.round((a[1]+2*p[1]+c[1])/4)]});T=buildTrack(ED.pts)}
+  ED.T=T;const n=T.length,gap=Math.ceil((hw*2+30)*1.6/STEP);let md=1e9;
+  for(let i=0;i<n;i+=3)for(let j=i+gap;j<n;j+=3){if(n-j+i<gap)break;const d=Math.hypot(T[i].x-T[j].x,T[i].y-T[j].y);if(d<md)md=d;if(d<hw*2+6){for(const q of[T[i],T[j]])if(ED.bad.length<60&&!ED.bad.some(b=>Math.hypot(b.x-q.x,b.y-q.y)<hw*2))ED.bad.push(q)}}
+  ED.md=md;ED.ok=!ED.bad.length;edDraw();
+  if(ED.ok)edMsg('Circuit de '+Math.round(n*STEP)+' m. Choisis le décor et appuie sur Rouler.');else edMsg('La route se touche aux endroits en rouge : redessine en écartant ces passages.',1)}
+$('edW').onchange=()=>{edCheck()};$('edDeco').onchange=()=>edDraw();
+function edDraw(){const g=edG,w=edC.width,h=edC.height,sc=ED.sc;g.setTransform(1,0,0,1,0,0);
+  const th=THEMES[(MAPS.find(m=>m.id===$('edDeco').value)||MAPS[0]).theme];g.fillStyle=th.page||'#3f8a37';g.fillRect(0,0,w,h);
+  g.setTransform(sc,0,0,sc,ED.ox,ED.oy);g.strokeStyle='rgba(255,255,255,.07)';g.lineWidth=1/sc;
+  for(let x=-1000;x<=1000;x+=50){g.beginPath();g.moveTo(x,-1000);g.lineTo(x,1000);g.moveTo(-1000,x);g.lineTo(1000,x);g.stroke()}
+  g.lineJoin=g.lineCap='round';
+  if(ED.draw&&ED.raw.length>1){g.strokeStyle='#ffcc1a';g.lineWidth=5/sc;g.beginPath();ED.raw.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]));g.stroke();
+    const a=ED.raw[0];g.fillStyle='#fff';g.beginPath();g.arc(a[0],a[1],8/sc*2,0,7);g.fill()}
+  const T=ED.T;if(T&&!ED.draw){const hw=+$('edW').value,path=()=>{g.beginPath();T.forEach((p,i)=>i?g.lineTo(p.x,p.y):g.moveTo(p.x,p.y));g.closePath()};
+    path();g.strokeStyle='rgba(0,0,0,.3)';g.lineWidth=hw*2+10;g.stroke();path();g.strokeStyle=(th.curb||['#fff'])[0];g.lineWidth=hw*2+3;g.stroke();
+    path();g.strokeStyle='#3d4147';g.lineWidth=hw*2;g.stroke();g.setLineDash([6,8]);path();g.strokeStyle='rgba(255,255,255,.5)';g.lineWidth=.8;g.stroke();g.setLineDash([]);
+    const s=T[0];g.save();g.translate(s.x,s.y);g.rotate(Math.atan2(s.ty,s.tx));for(let k=0;k<8;k++)for(let r=0;r<2;r++){g.fillStyle=(k+r)%2?'#111':'#fff';g.fillRect(r*2-2,-hw+k*hw/4,2,hw/4)}
+    g.fillStyle='#ffcc1a';g.beginPath();g.moveTo(16,0);g.lineTo(6,-6);g.lineTo(6,6);g.fill();g.restore();
+    g.fillStyle='rgba(255,60,40,.55)';for(const b of ED.bad){g.beginPath();g.arc(b.x,b.y,hw*1.4,0,7);g.fill()}}
+}
+$('edClear').onclick=()=>{uiClick();ED.pts=null;ED.T=null;ED.raw=[];ED.bad=[];edDraw();edMsg('Dessine ton circuit d\'un seul trait.')};
+$('edBack').onclick=()=>{uiClick();edClose()};
+$('edDel').onclick=()=>{if(ED.i<0)return;uiClick(1);const id=MAPS[ED.i].id;store.set('custom',store.get('custom',[]).filter(c=>c.id!==id));MAPS.splice(ED.i,1);if(mapI>=MAPS.length||mapI===ED.i){loadMap(0);spawn();cam.x=car.x;cam.y=car.y}else if(mapI>ED.i)mapI--;store.set('map',mapI);edClose()};
+$('edGo').onclick=()=>{if(!ED.T||!ED.ok){uiClick(1);edMsg(ED.T?'La route se touche aux endroits en rouge : redessine-les.':'Dessine d\'abord un circuit.',1);return}
+  uiClick();const hw=+$('edW').value,base=MAPS.find(m=>m.id===$('edDeco').value)||MAPS[0];
+  // dégagement : on réduit la zone hors piste si deux passages sont proches
+  const gr=Math.round(clamp(ED.md/2-hw-1,3,base.gr)*10)/10;
+  const list=store.get('custom',[]);let id=ED.i>=0?MAPS[ED.i].id:'u'+Date.now().toString(36);
+  const c={id,name:($('edName').value.trim()||'Ma map').slice(0,18),base:base.id,hw,gr,pts:ED.pts};
+  const k=list.findIndex(x=>x.id===id);if(k>=0)list[k]=c;else list.push(c);store.set('custom',list);
+  const m=customMap(c);let i=ED.i;if(i>=0)MAPS[i]=m;else{MAPS.push(m);i=MAPS.length-1}
+  // un nouveau tracé efface les records de cette map
+  if(ED.i>=0)for(const kk of['best.','zbest.','ctot.','clap.','cghost.'])localStorage.removeItem('driftrush.'+kk+id);
+  loadMap(i);store.set('map',i);spawn();cam.x=car.x;cam.y=car.y;cam.mi=0;skN=0;hideAll();renderMaps();start()};
+const ovOpen=()=>['garage','settings','missions','editor'].some(id=>$(id).classList.contains('show'));
+function closeOv(){if($('editor').classList.contains('show'))edClose();else if($('settings').classList.contains('show'))show(setFrom);else if($('garage').classList.contains('show'))$('gBack').onclick();else show('menu')}
 // qualité automatique
 let fpsAcc=0,fpsN=0;
 function autoQ(dt){if(FX.q!=='auto'||QLOW||st!=='run')return;fpsAcc+=dt;fpsN++;if(fpsAcc>4){const avg=fpsAcc/fpsN;fpsAcc=0;fpsN=0;if(avg>1/42){QLOW=true;resize()}}}
